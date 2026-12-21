@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>京都大学 共通テスト傾斜配点シミュレーター</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 数値入力の上下矢印を控えめに */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-primary-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">京都大学 共テ傾斜配点計算機</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">全学部・全区分（新課程・情報Ⅰ対応）の正確な換算配点で自己採点を即座に計算</p>
+                </div>
+            </div>
+            <button id="resetBtn" class="flex items-center space-x-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg transition-colors">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span>リセット</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- 注意書きバナー -->
+        <div class="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start space-x-3">
+            <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+            <p class="text-xs sm:text-sm text-amber-800 leading-relaxed">
+                <strong>配点データについて：</strong>京都大学 一般選抜（前期日程・新課程）の全学部・区分の共通テスト配点（英語のR:L比率、文学部・法学部の最終換算を含む）に対応しています。最新の正確な情報は必ず京都大学の入学者選抜要項・募集要項でご確認ください。
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+            
+            <!-- 左カラム：大学選択＆点数入力 (7/12) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- 1. 学部・区分選択カード -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">志望学部・区分を選択（京都大学）</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="univSelect" class="block text-xs font-semibold text-slate-600 mb-1.5">学部</label>
+                            <select id="univSelect" onchange="handleUnivChange(this.value)" class="w-full rounded-xl border-slate-300 bg-slate-50 border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all cursor-pointer">
+                                <!-- JSで生成 -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="facultySelect" class="block text-xs font-semibold text-slate-600 mb-1.5">文理・学科・区分</label>
+                            <select id="facultySelect" onchange="handleFacultyChange(this.value)" class="w-full rounded-xl border-slate-300 bg-slate-50 border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all cursor-pointer">
+                                <!-- JSで生成 -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 選択した学部の特徴・メモ -->
+                    <div id="facultyNoteBox" class="mt-4 bg-primary-50 border border-primary-100 rounded-xl p-3.5 text-xs sm:text-sm text-primary-900 flex items-start space-x-2.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-primary-600 shrink-0 mt-0.5"></i>
+                        <span id="facultyNoteText">学部と区分を選択すると、配点・換算ルールが表示されます。</span>
+                    </div>
+                </section>
+
+                <!-- 2. 素点入力カード -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center space-x-2">
+                            <span class="bg-primary-100 text-primary-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">自己採点（素点）を入力</h2>
+                        </div>
+                        <button id="fillSampleBtn" class="text-xs font-medium text-primary-600 hover:text-primary-700 bg-primary-50 hover:bg-primary-100 px-3 py-1.5 rounded-lg transition-colors">
+                            サンプル点数を入力
+                        </button>
+                    </div>
+
+                    <!-- 科目入力リスト -->
+                    <div class="space-y-3" id="subjectsContainer">
+                        <!-- JSで動的に生成 -->
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- 右カラム：計算結果サマリー (5/12) -->
+            <div class="lg:col-span-5">
+                <div class="sticky top-24 space-y-6">
+                    
+                    <!-- 総合スコアカード -->
+                    <section class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl shadow-lg p-6 sm:p-7 overflow-hidden relative">
+                        <!-- 装飾 -->
+                        <div class="absolute -right-10 -top-10 w-40 h-40 bg-primary-500 rounded-full opacity-20 blur-2xl pointer-events-none"></div>
+                        <div class="absolute -left-10 -bottom-10 w-32 h-32 bg-indigo-500 rounded-full opacity-20 blur-2xl pointer-events-none"></div>
+
+                        <div class="relative z-10">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">傾斜配点後の合計</span>
+                                <span id="resultUnivBadge" class="text-xs bg-white/10 backdrop-blur-sm px-2.5 py-1 rounded-full text-slate-100 font-medium">---</span>
+                            </div>
+
+                            <div class="flex items-baseline space-x-2 my-3">
+                                <span id="weightedTotal" class="text-5xl sm:text-6xl font-bold tracking-tight tabular-nums">0.0</span>
+                                <span class="text-lg sm:text-xl text-slate-300 font-medium">/ <span id="weightedMax">0</span> 点</span>
+                            </div>
+
+                            <!-- 得点率プログレスバー -->
+                            <div class="mt-4">
+                                <div class="flex justify-between text-xs mb-1.5">
+                                    <span class="text-slate-300">傾斜得点率</span>
+                                    <span id="weightedPercent" class="font-bold text-primary-300 text-sm">0.0%</span>
+                                </div>
+                                <div class="w-full bg-slate-700/80 rounded-full h-3 overflow-hidden">
+                                    <div id="weightedBar" class="bg-gradient-to-r from-primary-400 to-indigo-400 h-3 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- 素点との比較 -->
+                            <div class="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 gap-4">
+                                <div>
+                                    <span class="block text-xs text-slate-400 mb-0.5">素点合計（参考）</span>
+                                    <span class="text-lg font-semibold tabular-nums"><span id="rawTotal">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="rawMax">1000</span></span></span>
+                                </div>
+                                <div>
+                                    <span class="block text-xs text-slate-400 mb-0.5">素点得点率</span>
+                                    <span id="rawPercent" class="text-lg font-semibold tabular-nums text-slate-200">0.0%</span>
+                                </div>
+                                <div class="col-span-2 pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+                                    <span class="text-slate-400">傾斜による得点率の変化</span>
+                                    <span id="diffValue" class="font-bold text-slate-200">±0.0%（差なし）</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 国数英＆総合合計点（素点ベース）カード -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2 mb-4">
+                            <i data-lucide="calculator" class="w-4 h-4 text-primary-600"></i>
+                            <span>素点サマリー（国数英・総合合計）</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- 国数英合計 -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-semibold text-slate-600">国数英 合計</span>
+                                    <span id="kokusueiPercent" class="text-xs font-bold text-primary-600">0.0%</span>
+                                </div>
+                                <div class="flex items-baseline space-x-1">
+                                    <span id="kokusueiTotal" class="text-2xl font-bold text-slate-900 tabular-nums">0</span>
+                                    <span class="text-xs text-slate-500">/ <span id="kokusueiMax">600</span> 点</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400 mt-1">英語R・L / 数ⅠA・ⅡBC / 国語</p>
+                            </div>
+                            <!-- 総合合計（1000点満点） -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs font-semibold text-slate-600">総合合計（1000点満点）</span>
+                                    <span id="allRawPercent" class="text-xs font-bold text-emerald-600">0.0%</span>
+                                </div>
+                                <div class="flex items-baseline space-x-1">
+                                    <span id="allRawTotal" class="text-2xl font-bold text-slate-900 tabular-nums">0</span>
+                                    <span class="text-xs text-slate-500">/ <span id="allRawMax">1000</span> 点</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400 mt-1">文理に応じた6教科8科目（計1000点）</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 科目別内訳テーブル -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="bar-chart-3" class="w-4 h-4 text-primary-600"></i>
+                                <span>科目別・傾斜内訳</span>
+                            </h3>
+                            <button id="copyResultBtn" class="flex items-center space-x-1 text-xs font-medium text-slate-600 hover:text-primary-600 bg-slate-100 hover:bg-primary-50 px-2.5 py-1.5 rounded-lg transition-colors">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>結果をコピー</span>
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs sm:text-sm border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-slate-500 text-left">
+                                        <th class="py-2 px-2 font-semibold">科目</th>
+                                        <th class="py-2 px-2 font-semibold text-right">素点</th>
+                                        <th class="py-2 px-2 font-semibold text-right">配点(倍率)</th>
+                                        <th class="py-2 px-2 font-semibold text-right">傾斜後</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="breakdownTableBody" class="divide-y divide-slate-100">
+                                    <!-- JSで生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+            京都大学 共通テスト傾斜配点シミュレーター（※非公式ツール）
+        </div>
+    </footer>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none translate-y-2 transition-all duration-300 flex items-center space-x-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMessage">通知メッセージ</span>
+    </div>
+
+    <script>
+        // 共通テスト科目定義（素点満点）
+        const SUBJECTS = [
+            { id: 'engR', group: '英語', name: 'リーディング', short: '英語R', maxRaw: 100, color: 'bg-blue-100 text-blue-700' },
+            { id: 'engL', group: '英語', name: 'リスニング', short: '英語L', maxRaw: 100, color: 'bg-sky-100 text-sky-700' },
+            { id: 'math1', group: '数学', name: '数学Ⅰ・A', short: '数ⅠA', maxRaw: 100, color: 'bg-emerald-100 text-emerald-700' },
+            { id: 'math2', group: '数学', name: '数学Ⅱ・B・C', short: '数ⅡBC', maxRaw: 100, color: 'bg-teal-100 text-teal-700' },
+            { id: 'jp', group: '国語', name: '国語', short: '国語', maxRaw: 200, color: 'bg-rose-100 text-rose-700' },
+            { id: 'sci1', group: '理科', name: '理科①（基礎2 or 発展1）', short: '理科①', maxRaw: 100, color: 'bg-purple-100 text-purple-700' },
+            { id: 'sci2', group: '理科', name: '理科②（理系・発展2科目目）', short: '理科②', maxRaw: 100, color: 'bg-fuchsia-100 text-fuchsia-700' },
+            { id: 'soc1', group: '地歴公', name: '地歴・公民①', short: '地歴公①', maxRaw: 100, color: 'bg-amber-100 text-amber-700' },
+            { id: 'soc2', group: '地歴公', name: '地歴・公民②（文系）', short: '地歴公②', maxRaw: 100, color: 'bg-orange-100 text-orange-700' },
+            { id: 'info', group: '情報', name: '情報Ⅰ', short: '情報Ⅰ', maxRaw: 100, color: 'bg-indigo-100 text-indigo-700' }
+        ];
+
+        // 京都大学 学部別 共通テスト傾斜配点データ（前期日程・新課程）
+        // ※英語は工学部のみ R:100 / L:100（1:1）、その他は R:150 / L:50（3:1）で換算
+        // ※文学部は 265点→250点、法学部は 950点→285点 に最終換算
+        const UNIVERSITY_DATA = [
+            {
+                id: 'soujin',
+                name: '総合人間学部',
+                faculties: [
+                    {
+                        id: 'soujin_bun',
+                        name: '文系（計175点満点）',
+                        note: '地歴公民50・理科(基礎2 or 発展1)100・情報Ⅰ25の計175点のみを合算。国語・数学・外国語は共テ配点なし（2次試験で評価）。',
+                        weights: { engR: 0, engL: 0, math1: 0, math2: 0, jp: 0, sci1: 100, sci2: 0, soc1: 25, soc2: 25, info: 25 }
+                    },
+                    {
+                        id: 'soujin_ri',
+                        name: '理系（計125点満点）',
+                        note: '地歴公民100・情報Ⅰ25の計125点のみを合算。国語・数学・理科・外国語は共テ配点なし（2次試験で評価）。',
+                        weights: { engR: 0, engL: 0, math1: 0, math2: 0, jp: 0, sci1: 0, sci2: 0, soc1: 100, soc2: 0, info: 25 }
+                    }
+                ]
+            },
+            {
+                id: 'let',
+                name: '文学部',
+                faculties: [
+                    {
+                        id: 'let_all',
+                        name: '前期（計250点満点 ※265→250換算）',
+                        note: '国50・地歴公50(各25)・数50(各25)・理50・外50(R37.5/L12.5)・情15の計265点を、最終250点満点（×250/265）に換算します。',
+                        scaleFactor: 250 / 265,
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 50, sci2: 0, soc1: 25, soc2: 25, info: 15 }
+                    }
+                ]
+            },
+            {
+                id: 'edu',
+                name: '教育学部',
+                faculties: [
+                    {
+                        id: 'edu_bun',
+                        name: '文系（計265点満点）',
+                        note: '国50・地歴公50(各25)・数50(各25)・理50・外50(R37.5/L12.5)・情15の計265点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 50, sci2: 0, soc1: 25, soc2: 25, info: 15 }
+                    },
+                    {
+                        id: 'edu_ri',
+                        name: '理系（計265点満点）',
+                        note: '国50・地歴公50・数50(各25)・理50(各25)・外50(R37.5/L12.5)・情15の計265点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 25, sci2: 25, soc1: 50, soc2: 0, info: 15 }
+                    }
+                ]
+            },
+            {
+                id: 'law',
+                name: '法学部',
+                faculties: [
+                    {
+                        id: 'law_all',
+                        name: '前期（計285点満点 ※950→285換算）',
+                        note: '国200・地歴公200(各100)・数200(各100)・理100・外200(R150/L50)・情50の計950点を、最終285点満点（×0.3）に圧縮換算します。',
+                        scaleFactor: 0.3,
+                        weights: { engR: 150, engL: 50, math1: 100, math2: 100, jp: 200, sci1: 100, sci2: 0, soc1: 100, soc2: 100, info: 50 }
+                    }
+                ]
+            },
+            {
+                id: 'eco',
+                name: '経済学部',
+                faculties: [
+                    {
+                        id: 'eco_bun',
+                        name: '文系（計300点満点）',
+                        note: '国50・地歴公50(各25)・数50(各25)・理50・外50(R37.5/L12.5)・情50の計300点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 50, sci2: 0, soc1: 25, soc2: 25, info: 50 }
+                    },
+                    {
+                        id: 'eco_ri',
+                        name: '理系（計300点満点）',
+                        note: '国50・地歴公50・数50(各25)・理50(各25)・外50(R37.5/L12.5)・情50の計300点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 25, sci2: 25, soc1: 50, soc2: 0, info: 50 }
+                    }
+                ]
+            },
+            {
+                id: 'sci',
+                name: '理学部',
+                faculties: [
+                    {
+                        id: 'sci_all',
+                        name: '前期（計250点満点）',
+                        note: '国50・地歴公25・数50(各25)・理50(各25)・外50(R37.5/L12.5)・情25の計250点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 25, sci2: 25, soc1: 25, soc2: 0, info: 25 }
+                    }
+                ]
+            },
+            {
+                id: 'med',
+                name: '医学部',
+                faculties: [
+                    {
+                        id: 'med_med',
+                        name: '医学科（計275点満点）',
+                        note: '国50・地歴公50・数50(各25)・理50(各25)・外50(R37.5/L12.5)・情25の計275点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 25, sci2: 25, soc1: 50, soc2: 0, info: 25 }
+                    },
+                    {
+                        id: 'med_hs',
+                        name: '人間健康科学科（計275点満点）',
+                        note: '国50・地歴公50・数50(各25)・理50(各25)・外50(R37.5/L12.5)・情25の計275点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 50, sci1: 25, sci2: 25, soc1: 50, soc2: 0, info: 25 }
+                    }
+                ]
+            },
+            {
+                id: 'pharm',
+                name: '薬学部',
+                faculties: [
+                    {
+                        id: 'pharm_all',
+                        name: '前期（計220点満点）',
+                        note: '国40・地歴公40・数40(各20)・理40(各20)・外40(R30/L10)・情20の計220点満点。',
+                        weights: { engR: 30, engL: 10, math1: 20, math2: 20, jp: 40, sci1: 20, sci2: 20, soc1: 40, soc2: 0, info: 20 }
+                    }
+                ]
+            },
+            {
+                id: 'eng',
+                name: '工学部',
+                faculties: [
+                    {
+                        id: 'eng_all',
+                        name: '全学科共通（計225点満点）',
+                        note: '国25・地歴公50・数25(各12.5)・理25(各12.5)・外50(R25/L25)・情50の計225点満点。工学部のみ英語はR:L = 1:1換算です。',
+                        weights: { engR: 25, engL: 25, math1: 12.5, math2: 12.5, jp: 25, sci1: 12.5, sci2: 12.5, soc1: 50, soc2: 0, info: 50 }
+                    }
+                ]
+            },
+            {
+                id: 'agr',
+                name: '農学部',
+                faculties: [
+                    {
+                        id: 'agr_all',
+                        name: '全学科共通（計350点満点）',
+                        note: '国70・地歴公100・数50(各25)・理50(各25)・外50(R37.5/L12.5)・情30の計350点満点。',
+                        weights: { engR: 37.5, engL: 12.5, math1: 25, math2: 25, jp: 70, sci1: 25, sci2: 25, soc1: 100, soc2: 0, info: 30 }
+                    }
+                ]
+            },
+            {
+                id: 'custom',
+                name: '【カスタム設定】自由に入力',
+                faculties: [
+                    {
+                        id: 'custom_default',
+                        name: '自由配点モード（各科目の配点を編集可能）',
+                        note: '各科目の「配点（満点）」を直接書き換えて、任意の配点でシミュレートできます。',
+                        isCustom: true,
+                        weights: { engR: 100, engL: 100, math1: 100, math2: 100, jp: 200, sci1: 100, sci2: 100, soc1: 100, soc2: 100, info: 100 }
+                    }
+                ]
+            }
+        ];
+
+        // アプリの状態管理
+        let state = {
+            selectedUnivId: 'eng',
+            selectedFacultyId: 'eng_all',
+            scores: {
+                engR: '', engL: '', math1: '', math2: '', jp: '', sci1: '', sci2: '', soc1: '', soc2: '', info: ''
+            },
+            customWeights: {
+                engR: 100, engL: 100, math1: 100, math2: 100, jp: 200, sci1: 100, sci2: 100, soc1: 100, soc2: 100, info: 100
+            }
+        };
+
+        // DOM要素
+        const univSelect = document.getElementById('univSelect');
+        const facultySelect = document.getElementById('facultySelect');
+        const facultyNoteText = document.getElementById('facultyNoteText');
+        const subjectsContainer = document.getElementById('subjectsContainer');
+        const breakdownTableBody = document.getElementById('breakdownTableBody');
+        
+        const weightedTotalEl = document.getElementById('weightedTotal');
+        const weightedMaxEl = document.getElementById('weightedMax');
+        const weightedPercentEl = document.getElementById('weightedPercent');
+        const weightedBarEl = document.getElementById('weightedBar');
+        const rawTotalEl = document.getElementById('rawTotal');
+        const rawMaxEl = document.getElementById('rawMax');
+        const rawPercentEl = document.getElementById('rawPercent');
+        const diffValueEl = document.getElementById('diffValue');
+        const resultUnivBadge = document.getElementById('resultUnivBadge');
+        const kokusueiTotalEl = document.getElementById('kokusueiTotal');
+        const kokusueiMaxEl = document.getElementById('kokusueiMax');
+        const kokusueiPercentEl = document.getElementById('kokusueiPercent');
+        const allRawTotalEl = document.getElementById('allRawTotal');
+        const allRawMaxEl = document.getElementById('allRawMax');
+        const allRawPercentEl = document.getElementById('allRawPercent');
+
+        // 大学変更ハンドラー（HTMLのonchangeから直接呼び出し）
+        function handleUnivChange(univId) {
+            state.selectedUnivId = univId;
+            const univ = UNIVERSITY_DATA.find(u => u.id === state.selectedUnivId) || UNIVERSITY_DATA[0];
+            state.selectedFacultyId = univ.faculties[0].id;
+            populateFacultySelect();
+            renderSubjectInputs();
+            calculateAndRender();
+        }
+
+        // 学部変更ハンドラー（HTMLのonchangeから直接呼び出し）
+        function handleFacultyChange(facultyId) {
+            state.selectedFacultyId = facultyId;
+            renderSubjectInputs();
+            calculateAndRender();
+        }
+
+        // 初期化
+        function init() {
+            populateUnivSelect();
+            populateFacultySelect();
+            renderSubjectInputs();
+            calculateAndRender();
+            if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                lucide.createIcons();
+            }
+
+            // イベントリスナー登録
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                Object.keys(state.scores).forEach(k => state.scores[k] = '');
+                renderSubjectInputs();
+                calculateAndRender();
+                showToast('入力をリセットしました');
+            });
+
+            document.getElementById('fillSampleBtn').addEventListener('click', () => {
+                state.scores = {
+                    engR: 82, engL: 78, math1: 75, math2: 70, jp: 155, sci1: 80, sci2: 76, soc1: 85, soc2: 79, info: 84
+                };
+                renderSubjectInputs();
+                calculateAndRender();
+                showToast('サンプル点数を入力しました');
+            });
+
+            document.getElementById('copyResultBtn').addEventListener('click', copyResultToClipboard);
+        }
+
+        // 現在選択中の大学・学部を取得
+        function getCurrentSelection() {
+            const univ = UNIVERSITY_DATA.find(u => u.id === state.selectedUnivId) || UNIVERSITY_DATA[0];
+            let faculty = univ.faculties.find(f => f.id === state.selectedFacultyId);
+            if (!faculty) {
+                faculty = univ.faculties[0];
+                state.selectedFacultyId = faculty.id;
+            }
+            const weights = faculty.isCustom ? state.customWeights : faculty.weights;
+            return { univ, faculty, weights };
+        }
+
+        // 大学プルダウン生成
+        function populateUnivSelect() {
+            univSelect.innerHTML = UNIVERSITY_DATA.map(u => 
+                `<option value="${u.id}" ${u.id === state.selectedUnivId ? 'selected' : ''}>${u.name}</option>`
+            ).join('');
+        }
+
+        // 学部プルダウン生成
+        function populateFacultySelect() {
+            const univ = UNIVERSITY_DATA.find(u => u.id === state.selectedUnivId) || UNIVERSITY_DATA[0];
+            // 既存の選択肢を完全にクリアしてHTML文字列で再構築
+            facultySelect.innerHTML = univ.faculties.map(f => 
+                `<option value="${f.id}" ${f.id === state.selectedFacultyId ? 'selected' : ''}>${f.name}</option>`
+            ).join('');
+            // 明示的にselectedIndexとvalueを同期
+            facultySelect.value = state.selectedFacultyId;
+        }
+
+        // 科目入力欄の描画
+        function renderSubjectInputs() {
+            const { faculty, weights } = getCurrentSelection();
+            facultyNoteText.textContent = faculty.note;
+
+            subjectsContainer.innerHTML = SUBJECTS.map(sub => {
+                const weight = weights[sub.id];
+                const isExcluded = !faculty.isCustom && weight === 0;
+                const scoreVal = state.scores[sub.id];
+
+                return `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border ${isExcluded ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-white border-slate-200 hover:border-slate-300'} transition-all">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="px-2 py-1 rounded-md text-[11px] font-bold shrink-0 ${sub.color}">${sub.group}</span>
+                            <div class="truncate">
+                                <span class="text-sm font-semibold text-slate-800">${sub.name}</span>
+                                ${isExcluded ? '<span class="ml-2 text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-medium">配点なし</span>' : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end space-x-3 shrink-0">
+                            <!-- 素点入力 -->
+                            <div class="flex items-center space-x-1.5">
+                                <input 
+                                    type="number" 
+                                    min="0" 
+                                    max="${sub.maxRaw}" 
+                                    placeholder="0"
+                                    value="${scoreVal}"
+                                    data-subject-id="${sub.id}"
+                                    class="score-input w-20 text-right font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all tabular-nums"
+                                >
+                                <span class="text-xs text-slate-500 w-10">/ ${sub.maxRaw}</span>
+                            </div>
+
+                            <!-- 傾斜配点（カスタムモードなら編集可能） -->
+                            ${faculty.isCustom ? `
+                                <div class="flex items-center space-x-1 bg-indigo-50 px-2 py-1 rounded-lg border border-indigo-200">
+                                    <span class="text-[10px] font-bold text-indigo-700">配点</span>
+                                    <input 
+                                        type="number" 
+                                        min="0" 
+                                        step="0.5"
+                                        value="${weight}"
+                                        data-weight-id="${sub.id}"
+                                        class="weight-input w-14 text-right font-semibold text-indigo-900 bg-white border border-indigo-200 rounded px-1.5 py-0.5 text-xs outline-none focus:border-indigo-500 tabular-nums"
+                                    >
+                                </div>
+                            ` : `
+                                <div class="text-right w-20 bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-100">
+                                    <span class="block text-[10px] text-slate-400 leading-none mb-0.5">配点</span>
+                                    <span class="text-xs font-bold text-slate-700 tabular-nums">${weight}点</span>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 入力イベント再登録
+            document.querySelectorAll('.score-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const id = e.target.dataset.subjectId;
+                    const max = SUBJECTS.find(s => s.id === id).maxRaw;
+                    let val = e.target.value;
+                    if (val !== '') {
+                        let num = parseFloat(val);
+                        if (num < 0) num = 0;
+                        if (num > max) num = max;
+                        if (num !== parseFloat(val)) e.target.value = num;
+                        state.scores[id] = num;
+                    } else {
+                        state.scores[id] = '';
+                    }
+                    calculateAndRender();
+                });
+            });
+
+            document.querySelectorAll('.weight-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const id = e.target.dataset.weightId;
+                    let num = parseFloat(e.target.value);
+                    if (isNaN(num) || num < 0) num = 0;
+                    state.customWeights[id] = num;
+                    calculateAndRender();
+                });
+            });
+        }
+
+        // 計算と結果描画
+        function calculateAndRender() {
+            const { univ, faculty, weights } = getCurrentSelection();
+
+            let weightedTotal = 0;
+            let weightedMax = 0;
+            let rawTotal = 0;
+            let rawMax = 0;
+
+            // 国数英（英語R・L、数ⅠA・ⅡBC、国語）および総合1000点満点の素点合計
+            const kokusueiIds = ['engR', 'engL', 'math1', 'math2', 'jp'];
+            let kokusueiTotal = 0;
+            let kokusueiMax = 0;
+
+            // 文理の判定（理科②に配点がある、または地歴公②に配点がなく理科②の入力がある場合は理系）
+            const isRikei = (weights.sci2 > 0) || (weights.soc2 === 0 && (faculty.id.includes('_ri') || faculty.id === 'sci_all' || faculty.id === 'med_med' || faculty.id === 'med_hs' || faculty.id === 'pharm_all' || faculty.id === 'eng_all' || faculty.id === 'agr_all'));
+            const total1000Ids = isRikei
+                ? ['engR', 'engL', 'math1', 'math2', 'jp', 'sci1', 'sci2', 'soc1', 'info']
+                : ['engR', 'engL', 'math1', 'math2', 'jp', 'sci1', 'soc1', 'soc2', 'info'];
+
+            let allRawTotal = 0;
+            const allRawMax = 1000;
+
+            const rowsHtml = SUBJECTS.map(sub => {
+                const rawScore = state.scores[sub.id] === '' ? 0 : parseFloat(state.scores[sub.id]);
+                const wMax = parseFloat(weights[sub.id]) || 0;
+                const ratio = wMax / sub.maxRaw;
+                const convertedScore = rawScore * ratio;
+
+                if (wMax > 0) {
+                    weightedTotal += convertedScore;
+                    weightedMax += wMax;
+                    rawTotal += rawScore;
+                    rawMax += sub.maxRaw;
+                }
+
+                // 国数英合計（配点有無にかかわらず素点で集計）
+                if (kokusueiIds.includes(sub.id)) {
+                    kokusueiTotal += rawScore;
+                    kokusueiMax += sub.maxRaw;
+                }
+
+                // 総合合計（1000点満点：文理に応じた6教科8科目）
+                if (total1000Ids.includes(sub.id)) {
+                    allRawTotal += rawScore;
+                }
+
+                // 倍率表示
+                const multiplierText = wMax > 0 ? `×${Number(ratio.toFixed(2))}` : '-';
+
+                return `
+                    <tr class="${wMax === 0 ? 'opacity-40 bg-slate-50/50' : 'hover:bg-slate-50 transition-colors'}">
+                        <td class="py-2.5 px-2 font-medium text-slate-800">${sub.short}</td>
+                        <td class="py-2.5 px-2 text-right tabular-nums text-slate-600">${state.scores[sub.id] === '' ? '-' : rawScore}</td>
+                        <td class="py-2.5 px-2 text-right tabular-nums text-slate-500">
+                            ${wMax} <span class="text-[10px] text-slate-400 block leading-tight">${multiplierText}</span>
+                        </td>
+                        <td class="py-2.5 px-2 text-right tabular-nums font-bold ${wMax > 0 ? 'text-primary-700' : 'text-slate-400'}">
+                            ${wMax > 0 ? convertedScore.toFixed(2).replace(/\.00$/, '') : '-'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            breakdownTableBody.innerHTML = rowsHtml;
+
+            // 文学部(265→250)・法学部(950→285)の最終換算係数
+            const scaleFactor = faculty.scaleFactor || 1;
+            const finalWeightedTotal = weightedTotal * scaleFactor;
+            const finalWeightedMax = weightedMax * scaleFactor;
+
+            const weightedPct = finalWeightedMax > 0 ? (finalWeightedTotal / finalWeightedMax) * 100 : 0;
+            const rawPct = rawMax > 0 ? (rawTotal / rawMax) * 100 : 0;
+            const diffPct = weightedPct - rawPct;
+
+            // サマリー更新
+            resultUnivBadge.textContent = univ.id === 'custom' ? 'カスタム配点' : `京都大学 ${univ.name}`;
+            weightedTotalEl.textContent = finalWeightedTotal.toFixed(2).replace(/\.00$/, '');
+            weightedMaxEl.textContent = Number(finalWeightedMax.toFixed(1));
+            weightedPercentEl.textContent = `${weightedPct.toFixed(1)}%`;
+            weightedBarEl.style.width = `${Math.min(100, Math.max(0, weightedPct))}%`;
+
+            rawTotalEl.textContent = rawTotal;
+            rawMaxEl.textContent = rawMax;
+            rawPercentEl.textContent = `${rawPct.toFixed(1)}%`;
+
+            // 差分の表示スタイル
+            if (Math.abs(diffPct) < 0.05) {
+                diffValueEl.textContent = '±0.0%（差なし）';
+                diffValueEl.className = 'font-bold text-slate-200';
+            } else if (diffPct > 0) {
+                diffValueEl.textContent = `+${diffPct.toFixed(1)}%（傾斜で有利）`;
+                diffValueEl.className = 'font-bold text-emerald-300';
+            } else {
+                diffValueEl.textContent = `${diffPct.toFixed(1)}%（傾斜で不利）`;
+                diffValueEl.className = 'font-bold text-rose-300';
+            }
+
+            // 国数英合計・総合合計（全科目）の更新
+            const kokusueiPct = kokusueiMax > 0 ? (kokusueiTotal / kokusueiMax) * 100 : 0;
+            kokusueiTotalEl.textContent = kokusueiTotal;
+            kokusueiMaxEl.textContent = kokusueiMax;
+            kokusueiPercentEl.textContent = `${kokusueiPct.toFixed(1)}%`;
+
+            const allRawPct = allRawMax > 0 ? (allRawTotal / allRawMax) * 100 : 0;
+            allRawTotalEl.textContent = allRawTotal;
+            allRawMaxEl.textContent = allRawMax;
+            allRawPercentEl.textContent = `${allRawPct.toFixed(1)}%`;
+        }
+
+        // 結果のクリップボードコピー
+        function copyResultToClipboard() {
+            const { univ, faculty } = getCurrentSelection();
+            const text = [
+                `【共テ傾斜配点結果】`,
+                `志望校：${univ.name} ${faculty.name}`,
+                `傾斜得点：${weightedTotalEl.textContent} / ${weightedMaxEl.textContent} 点 (${weightedPercentEl.textContent})`,
+                `素点合計：${rawTotalEl.textContent} / ${rawMaxEl.textContent} 点 (${rawPercentEl.textContent})`,
+                `国数英合計：${kokusueiTotalEl.textContent} / ${kokusueiMaxEl.textContent} 点 (${kokusueiPercentEl.textContent})`,
+                `総合合計(全科目)：${allRawTotalEl.textContent} / ${allRawMaxEl.textContent} 点 (${allRawPercentEl.textContent})`
+            ].join('\n');
+
+            // iFrame等でも動作するexecCommandフォールバック
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('計算結果をコピーしました');
+            } catch (err) {
+                showToast('コピーに失敗しました');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // トースト通知表示
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+            }, 2500);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
